@@ -61,6 +61,12 @@ android {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
+
+            // Ship native symbols inside the bundle so Google Play can
+            // symbolicate native crashes (silences the Play Console warning).
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
         }
     }
 }

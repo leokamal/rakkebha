@@ -1,10 +1,10 @@
-# Copy this file to android/key.properties and fill in the values locally.
+# Copy this file to android/app/key.properties and fill in the values locally.
 # NEVER commit key.properties, the .jks/.keystore file or either password.
 #
-# storeFile is resolved relative to the android/ directory.
+# storeFile is resolved relative to the android/app/ directory.
 # Example:
-#   storeFile=../upload-keystore.jks
+#   storeFile=upload-keystore.jks
 storePassword=REPLACE_WITH_STORE_PASSWORD
 keyPassword=REPLACE_WITH_KEY_PASSWORD
 keyAlias=upload
-storeFile=../upload-keystore.jks
+storeFile=upload-keystore.jks

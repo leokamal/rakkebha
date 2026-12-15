@@ -1,14 +1,18 @@
 // Generates every sound and icon of the game from code, so the project ships no
 // third-party art or audio. Run from the project root:
 //
-//     dart run tool/make_assets.dart
+//     dart run tool/make_assets.dart          # everything
+//     dart run tool/make_assets.dart store    # only the Google Play graphics
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-void main() {
-  _makeSounds();
-  _makeIcons();
+void main(List<String> args) {
+  if (!args.contains('store')) {
+    _makeSounds();
+    _makeIcons();
+  }
+  _makeStoreGraphics();
 }
 
 // ---------------------------------------------------------------------------
@@ -131,9 +135,13 @@ const _cluster = [
 enum _Backdrop { none, rounded, full }
 
 class _Canvas {
-  _Canvas(this.size) : rgba = Uint8List(size * size * 4);
+  _Canvas(int size) : this.rect(size, size);
 
-  final int size;
+  _Canvas.rect(this.width, this.height)
+    : rgba = Uint8List(width * height * 4);
+
+  final int width;
+  final int height;
   final Uint8List rgba;
 
   /// Fills a rounded rectangle with anti-aliased edges. [color] receives the
@@ -150,9 +158,9 @@ class _Canvas {
     final cx = left + width / 2;
     final cy = top + height / 2;
     final y0 = max(0, top.floor() - 1);
-    final y1 = min(size, (top + height).ceil() + 1);
+    final y1 = min(this.height, (top + height).ceil() + 1);
     final x0 = max(0, left.floor() - 1);
-    final x1 = min(size, (left + width).ceil() + 1);
+    final x1 = min(this.width, (left + width).ceil() + 1);
     for (var y = y0; y < y1; y++) {
       final rgb = color(((y + 0.5 - top) / height).clamp(0.0, 1.0));
       for (var x = x0; x < x1; x++) {
@@ -167,7 +175,7 @@ class _Canvas {
   }
 
   void _blend(int x, int y, _Rgb rgb, double alpha) {
-    final i = (y * size + x) * 4;
+    final i = (y * width + x) * 4;
     final under = rgba[i + 3] / 255;
     final out = alpha + under * (1 - alpha);
     final source = [rgb.$1, rgb.$2, rgb.$3];
@@ -203,43 +211,63 @@ _Canvas _icon(int size, _Backdrop backdrop, {double content = 0.68}) {
 
   final cell = s * content / 3;
   final origin = (s - cell * 3) / 2;
-  const white = (255, 255, 255);
-  const black = (0, 0, 0);
+  _drawCluster(canvas, origin, origin, cell);
+  return canvas;
+}
+
+const _white = (255, 255, 255);
+const _black = (0, 0, 0);
+
+/// Draws one glossy block in the square whose top left corner is ([left],
+/// [top]) and whose side is [cell].
+void _drawBlock(
+  _Canvas canvas,
+  double left,
+  double top,
+  double cell,
+  _Rgb color, {
+  double opacity = 1,
+}) {
+  final x = left + cell * 0.035;
+  final y = top + cell * 0.035;
+  final side = cell * 0.93;
+  canvas
+    ..roundRect(
+      x,
+      y,
+      side,
+      side,
+      side * 0.2,
+      (_) => _mix(color, _black, 0.32),
+      opacity: opacity,
+    )
+    ..roundRect(
+      x + side * 0.06,
+      y + side * 0.04,
+      side * 0.88,
+      side * 0.83,
+      side * 0.16,
+      (v) => _mix(_mix(color, _white, 0.3), color, v),
+      opacity: opacity,
+    )
+    ..roundRect(
+      x + side * 0.18,
+      y + side * 0.13,
+      side * 0.3,
+      side * 0.12,
+      side * 0.06,
+      (_) => _white,
+      opacity: 0.55 * opacity,
+    );
+}
+
+/// The 3x3 cluster of interlocking pieces, [cell] pixels per block.
+void _drawCluster(_Canvas canvas, double left, double top, double cell) {
   for (var r = 0; r < 3; r++) {
     for (var c = 0; c < 3; c++) {
-      final color = _cluster[r][c];
-      final x = origin + c * cell + cell * 0.035;
-      final y = origin + r * cell + cell * 0.035;
-      final side = cell * 0.93;
-      canvas
-        ..roundRect(
-          x,
-          y,
-          side,
-          side,
-          side * 0.2,
-          (_) => _mix(color, black, 0.32),
-        )
-        ..roundRect(
-          x + side * 0.06,
-          y + side * 0.04,
-          side * 0.88,
-          side * 0.83,
-          side * 0.16,
-          (v) => _mix(_mix(color, white, 0.3), color, v),
-        )
-        ..roundRect(
-          x + side * 0.18,
-          y + side * 0.13,
-          side * 0.3,
-          side * 0.12,
-          side * 0.06,
-          (_) => white,
-          opacity: 0.55,
-        );
+      _drawBlock(canvas, left + c * cell, top + r * cell, cell, _cluster[r][c]);
     }
   }
-  return canvas;
 }
 
 void _write(String path, _Canvas canvas, {bool alpha = true}) {
@@ -289,23 +317,81 @@ void _makeIcons() {
   _write('web/favicon.png', _icon(32, _Backdrop.rounded, content: 0.8));
 }
 
+// ---------------------------------------------------------------------------
+// Google Play listing graphics (written to store/, never bundled in the app)
+
+void _makeStoreGraphics() {
+  // Hi-res icon: 512x512, 32-bit PNG, full square (Play rounds the corners).
+  _write('store/icon-512.png', _icon(512, _Backdrop.full));
+
+  // Feature graphic: exactly 1024x500, 24-bit PNG without transparency.
+  const width = 1024;
+  const height = 500;
+  final canvas = _Canvas.rect(width, height)
+    ..roundRect(
+      0,
+      0,
+      width.toDouble(),
+      height.toDouble(),
+      0,
+      (v) => _mix(_top, _bottom, v),
+    );
+
+  // A faint 8-row board behind the pieces. Rows are 62.5px, so 16 columns.
+  const board = 62.5;
+  for (var r = 0; r < 8; r++) {
+    for (var c = 0; c < 16; c++) {
+      canvas.roundRect(
+        c * board + 3,
+        r * board + 3,
+        board - 6,
+        board - 6,
+        board * 0.16,
+        (_) => _white,
+        opacity: 0.055,
+      );
+    }
+  }
+
+  // A few cleared-line blocks scattered around the hero cluster.
+  const scattered = [
+    (1, 1, _saffron),
+    (2, 5, _sky),
+    (0, 6, _mint),
+    (13, 1, _coral),
+    (14, 5, _mint),
+    (12, 6, _saffron),
+    (15, 3, _sky),
+    (0, 3, _coral),
+  ];
+  for (final (c, r, color) in scattered) {
+    _drawBlock(canvas, c * board, r * board, board, color, opacity: 0.85);
+  }
+
+  // The hero cluster, centred.
+  const cell = 138.0;
+  _drawCluster(canvas, (width - cell * 3) / 2, (height - cell * 3) / 2, cell);
+  _write('store/feature-graphic.png', canvas, alpha: false);
+}
+
 Uint8List _png(_Canvas canvas, {required bool alpha}) {
-  final size = canvas.size;
+  final width = canvas.width;
+  final height = canvas.height;
   final channels = alpha ? 4 : 3;
-  final raw = Uint8List(size * (size * channels + 1));
+  final raw = Uint8List(height * (width * channels + 1));
   var out = 0;
-  for (var y = 0; y < size; y++) {
+  for (var y = 0; y < height; y++) {
     raw[out++] = 0; // no filter
-    for (var x = 0; x < size; x++) {
+    for (var x = 0; x < width; x++) {
       for (var k = 0; k < channels; k++) {
-        raw[out++] = canvas.rgba[(y * size + x) * 4 + k];
+        raw[out++] = canvas.rgba[(y * width + x) * 4 + k];
       }
     }
   }
 
   final header = ByteData(13)
-    ..setUint32(0, size)
-    ..setUint32(4, size)
+    ..setUint32(0, width)
+    ..setUint32(4, height)
     ..setUint8(8, 8)
     ..setUint8(9, alpha ? 6 : 2);
 

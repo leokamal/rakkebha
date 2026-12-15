@@ -13,7 +13,11 @@ flutter run                      # on a device, emulator or Chrome
 flutter test
 flutter build apk --release      # build/app/outputs/flutter-apk/app-release.apk
 dart run tool/make_assets.dart   # regenerate all sounds and icons
+dart run tool/make_assets.dart store   # only the Google Play graphics (store/)
 ```
+
+To build the file you upload to Google Play, see [Releasing to Google
+Play](#releasing-to-google-play).
 
 ## Rules
 
@@ -55,5 +59,30 @@ Check `lib/app_info.dart`:
 - "Rate game" shows "not found" until the game is live on Google Play.
 - On iOS both buttons stay hidden until you fill in the App Store ids.
 
-Release builds are signed with the debug key. Add your own upload key in
-`android/app/build.gradle.kts` before uploading to Google Play.
+## Releasing to Google Play
+
+Google Play takes an app bundle (`.aab`), not an APK.
+
+1. **Signing.** Release builds are signed with the upload key described in
+   `android/app/key.properties` (copy `key.properties.example`; the file and the
+   `.jks` are git-ignored). **If `key.properties` is missing the build still
+   succeeds but the bundle is unsigned and Play will reject it**, so check the
+   signature (step 3). Back up the keystore and its passwords somewhere safe.
+   If you lose them, updates need a Play-approved upload-key reset, which is
+   slow.
+2. **Version.** Raise `version:` in `pubspec.yaml` for every upload. The number
+   after `+` is Play's version code and must be higher than the last upload.
+3. **Build and check.**
+
+   ```
+   flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
+   jarsigner -verify -certs build/app/outputs/bundle/release/app-release.aab
+   ```
+
+   The bundle is `build/app/outputs/bundle/release/app-release.aab`. Keep
+   `build/symbols/` for each release you ship: `flutter symbolize` needs it to
+   read obfuscated Dart stack traces. Native symbols are already inside the
+   bundle for Play.
+4. **Listing.** `store/` holds the 512 px icon, the feature graphic, the store
+   text (`listing.md`) and a privacy policy to host (`privacy-policy.md`).
+   Screenshots must be captured from a device or emulator.
