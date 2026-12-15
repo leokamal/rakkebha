@@ -6,6 +6,20 @@ remaining pieces fits.
 
 Package / bundle id: `com.dev.kamalelmagouri.rakkebha`
 
+## Screenshots
+
+<p align="center">
+  <img src="store/screenshots/01-home.png" width="170" alt="Home screen with the best score and the Play button">
+  <img src="store/screenshots/02-gameplay.png" width="170" alt="A game in progress with three pieces in the tray">
+  <img src="store/screenshots/03-drag.png" width="170" alt="Dragging a piece over two rows that are about to clear">
+  <img src="store/screenshots/04-clear.png" width="170" alt="Two lines clearing with Great and Combo x3">
+  <img src="store/screenshots/05-game-over.png" width="170" alt="Game over with a new best score">
+</p>
+
+Home, a game in progress, dragging a piece over two rows about to clear, the
+clear with a combo, and game over. They are rendered from the real screens by
+`tool/store_screenshots_test.dart` and are also the Google Play screenshots.
+
 ## Commands
 
 ```
@@ -14,6 +28,7 @@ flutter test
 flutter build apk --release      # build/app/outputs/flutter-apk/app-release.apk
 dart run tool/make_assets.dart   # regenerate all sounds and icons
 dart run tool/make_assets.dart store   # only the Google Play graphics (store/)
+flutter test tool/store_screenshots_test.dart   # Play screenshots (store/screenshots/)
 ```
 
 To build the file you upload to Google Play, see [Releasing to Google
@@ -83,6 +98,8 @@ Google Play takes an app bundle (`.aab`), not an APK.
    `build/symbols/` for each release you ship: `flutter symbolize` needs it to
    read obfuscated Dart stack traces. Native symbols are already inside the
    bundle for Play.
-4. **Listing.** `store/` holds the 512 px icon, the feature graphic, the store
-   text (`listing.md`) and a privacy policy to host (`privacy-policy.md`).
-   Screenshots must be captured from a device or emulator.
+4. **Listing.** `store/` holds the 512 px icon, the feature graphic, five
+   screenshots (`store/screenshots/`), the store text (`listing.md`) and a
+   privacy policy to host (`privacy-policy.md`). The screenshots are rendered
+   from the real screens by `tool/store_screenshots_test.dart`; rerun it after
+   changing the look of the game.

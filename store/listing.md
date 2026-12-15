@@ -38,10 +38,17 @@ Download Rakkebha and clear the board.
 | --- | --- | --- |
 | App icon | `store/icon-512.png` | 512x512, 32-bit PNG |
 | Feature graphic | `store/feature-graphic.png` | 1024x500, 24-bit PNG |
-| Phone screenshots | still to capture | 2 to 8, 16:9 or 9:16, 320 to 3840 px per side. Suggested: home, mid-game, a line clear with praise, game over, settings. |
+| Phone screenshots | `store/screenshots/01-home.png` to `05-game-over.png` | 1080x1920, 24-bit PNG, 16:9. Upload in this order: home, mid-game, dragging a piece over a line, line-clear burst with combo, game over with new best. |
 
-Regenerate the two graphics with `dart run tool/make_assets.dart store`.
-They are text-free on purpose; add a tagline in a design tool if you like.
+Regenerate the two graphics with `dart run tool/make_assets.dart store` and
+the screenshots with `flutter test tool/store_screenshots_test.dart`.
+The graphics are text-free on purpose; add a tagline in a design tool if you like.
+
+The screenshots are rendered from the real game screens by a script, not taken
+on a phone, so they have no status bar or navigation bar, and the scores and
+board positions are scripted. They show only things the game really does. If
+you prefer device captures, replace them with screenshots from a phone or
+emulator of 1080x1920 or similar (16:9, longest side at most twice the shortest).
 
 ## App content answers
 
